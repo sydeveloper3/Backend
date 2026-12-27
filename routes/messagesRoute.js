@@ -1,8 +1,10 @@
-const {addMessage, getAllMessage}=require("../controllers/messagesController");
+const { addMessage, getAllMessage } = require("../controllers/messagesController");
+const { requireAuth } = require("../middleware/auth");
 
-const router=require("express").Router();
+const router = require("express").Router();
 
-router.post("/addmsg",addMessage);
-router.post('/getmsg',getAllMessage);
+router.use(requireAuth);
+router.post("/addmsg", addMessage);
+router.post("/getmsg", getAllMessage);
 
-module.exports=router;
+module.exports = router;

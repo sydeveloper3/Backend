@@ -2,7 +2,8 @@ const messageModel = require("../model/messageModel");
 
 module.exports.addMessage = async (req, res, next) => {
   try {
-    const { from, to, message } = req.body;
+    const from = req.userId; // from the token, so nobody can send as someone else
+    const { to, message } = req.body;
     const data = await messageModel.create({
       message: { text: message },
       users: [from, to],
@@ -17,7 +18,8 @@ module.exports.addMessage = async (req, res, next) => {
 
 module.exports.getAllMessage = async (req, res, next) => {
   try {
-    const { from, to } = req.body;
+    const from = req.userId;
+    const { to } = req.body;
     const messages = await messageModel
       .find({
         users: {

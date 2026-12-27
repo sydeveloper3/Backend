@@ -1,5 +1,12 @@
 const User = require("../model/userModel");
 const bcrypt = require("bcrypt");
+const { createToken } = require("../middleware/auth");
+
+// The password hash must never leave the server.
+const withoutPassword = (user) => {
+  const { password, ...safeUser } = user.toObject();
+  return safeUser;
+};
 
 module.exports.register = async (req, res, next) => {
   try {
@@ -22,8 +29,11 @@ module.exports.register = async (req, res, next) => {
       username,
       password: hashedPassword,
     });
-    delete user.password;
-    return res.json({ status: true, user });
+    return res.json({
+      status: true,
+      user: withoutPassword(user),
+      token: createToken(user._id),
+    });
   } catch (err) {
     next(err);
   }
@@ -42,20 +52,23 @@ module.exports.login = async (req, res, next) => {
     if (!isPasswordValid) {
       return res.json({ msg: "Incorrect username or password", status: false });
     }
-    delete user.password;
-    return res.json({ status: true, user });
+    return res.json({
+      status: true,
+      user: withoutPassword(user),
+      token: createToken(user._id),
+    });
   } catch (err) {
     next(err);
   }
 };
 module.exports.setAvatar = async (req, res, next) => {
   try {
-    const userId = req.params.id;
     const avatarImage = req.body.image;
-    const userData = await User.findByIdAndUpdate(userId, {
-      isAvatarImageSet: true,
-      avatarImage,
-    });
+    const userData = await User.findByIdAndUpdate(
+      req.userId,
+      { isAvatarImageSet: true, avatarImage },
+      { new: true }
+    );
     return res.json({
       isSet: userData.isAvatarImageSet,
       image: userData.avatarImage,
@@ -66,7 +79,7 @@ module.exports.setAvatar = async (req, res, next) => {
 };
 module.exports.getAllUsers = async (req, res, next) => {
   try {
-    const users = await User.find({ _id: { $ne: req.params.id } }).select([
+    const users = await User.find({ _id: { $ne: req.userId } }).select([
       "email",
       "username",
       "avatarImage",

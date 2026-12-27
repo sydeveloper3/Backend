@@ -4,9 +4,15 @@ const mongoose = require("mongoose");
 const userRoutes = require("./routes/userRoutes");
 const messageRoute = require("./routes/messagesRoute");
 const socket = require("socket.io");
+const { requireSocketAuth } = require("./middleware/auth");
 
 const app = express();
 require("dotenv").config();
+
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET is missing. Copy .env.example to .env and set it.");
+  process.exit(1);
+}
 
 app.use(cors());
 app.use(express.json());
@@ -27,21 +33,19 @@ const server = app.listen(process.env.PORT, () => {
 
 const io = socket(server, {
   cors: {
-    origin: "http://localhost:3000",
+    origin: process.env.CLIENT_URL || "http://localhost:3000",
     credentials: true,
   },
 });
-global.onlineUsers = new Map();
+io.use(requireSocketAuth);
 
+// Each user joins a room named after their own id, so a message reaches every tab they have open.
 io.on("connection", (socket) => {
-  global.chatSocket = socket;
-  socket.on("add-user", (userId) => {
-    onlineUsers.set(userId, socket.id);
-  });
+  socket.join(socket.userId);
   socket.on("send-msg", (data) => {
-    const sendUserSocket = onlineUsers.get(data.to);
-    if (sendUserSocket) {
-      socket.to(sendUserSocket).emit("msg-receive", data.message);
-    }
+    socket.to(data.to).emit("msg-receive", {
+      from: socket.userId,
+      message: data.message,
+    });
   });
 });
