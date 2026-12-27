@@ -1,11 +1,12 @@
 {
-  "name": "server",
+  "name": "chit-chat-server",
   "version": "1.0.0",
-  "description": "",
+  "description": "REST and Socket.IO server for the Chit Chat app",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "nodemon index.js"
+    "test": "node --test",
+    "start": "node index.js",
+    "dev": "node --watch index.js"
   },
   "author": "",
   "license": "ISC",
@@ -15,6 +16,7 @@
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
     "firebase": "^10.7.0",
+    "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.0.0",
     "socket.io": "^4.7.2"
   }
